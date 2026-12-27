@@ -1,0 +1,61 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metas 2027</title><meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:620px;padding:16px;font:16px/1.45 system-ui,sans-serif;background:#fff;color:#000;color-scheme:light}
+header{display:flex;gap:12px;align-items:center}header img{width:48px}h1{margin:0;font-size:28px}
+nav{display:flex;position:sticky;top:0;background:#fff;padding:10px 0;gap:8px}
+button,.btn{flex:1;font:600 15px system-ui;padding:11px;border:2px solid #000;border-radius:8px;background:#fff;color:#000;text-align:center;cursor:pointer}
+button.on{background:#000;color:#fff}
+details,.solo{border-bottom:1px solid #ccc;padding:14px 0}summary{cursor:pointer;font-weight:700}
+small{display:block;color:#555;font-weight:400}.late{color:#b00020;font-weight:700}
+label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;cursor:pointer}
+input[type=checkbox]{width:24px;height:24px;accent-color:#000;flex:none;margin:0}
+.bar{height:12px;background:#e6e6e6;border-radius:6px;overflow:hidden;margin:4px 0 16px}.bar i{display:block;height:100%;background:#000}
+#total{font-size:64px;font-weight:800}
+</style></head><body>
+<header><img src="icon-192.png" alt=""><h1>Metas 2027</h1></header>
+<nav><button id="b0" class="on" onclick="tab(0)">Mis metas</button><button id="b1" onclick="tab(1)">Progreso</button></nav>
+<main id="metas"></main>
+<section id="prog" hidden><div id="total"></div><div id="bars"></div>
+<div style="display:flex;gap:8px"><button onclick="exportar()">Guardar respaldo</button><label class="btn">Cargar respaldo<input type="file" accept=".json" hidden onchange="importar(this)"></label></div></section>
+<script>
+const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],
+fin=i=>new Date(2027,i+1,0),txt=d=>d.getDate()+' '+M[d.getMonth()],
+mes=f=>M.map((m,i)=>f(i,fin(i)));
+const item=(id,t,d,s='',extra=false)=>({id,t,d,s,extra});
+const W=[77.8,76.3,74.8,73.4,72,70.8,69.6,68.5,67.5,66.5,65.5,65],
+ver={2:'La ropa empieza a quedar más suelta',5:'Abdomen claramente más plano',7:'Primeras líneas arriba, con buena luz',9:'Abs superiores visibles',11:'Abdomen marcado'};
+const med=(b,x,w)=>Math.round((b-x*(80-w)/15)*2)/2;
+let acum=0;const ahorro=[500,600,700,700,800,800,900,900,900,1000,1000,1200];
+const G=[
+{n:'TV box de mi papá',items:[item('tv','Entregado',fin(5))]},
+{n:'Álbum en todas las plataformas',items:['Spotify','Apple Music','Deezer','YouTube Music','Amazon Music','Tidal','TikTok'].map(p=>item('al'+p,p,fin(0)))},
+{n:'1 curso certificado',items:[item('c1','Curso elegido e inscrito',fin(0)),item('c2','Mitad del curso',fin(2)),item('c3','Certificado en mano',fin(3))]},
+{n:'1 tatuaje',note:'Tu premio de mitad de año',items:[item('ta','Hecho',fin(6))]},
+{n:'El álbum monetiza',note:'En Spotify cada canción necesita 1,000 reproducciones en 12 meses y un mínimo de oyentes distintos',items:[item('mo','Primer ingreso, del monto que sea',fin(5))]},
+{n:'Abdomen marcado',note:'Partida: 80 kg; cintura 97.5 / 103 / 102 cm. Medidas: 3 dedos arriba / ombligo / 3 dedos abajo. Fechas estimadas',
+items:mes((i,d)=>item('ab'+i,W[i]+' kg · '+med(97.5,18.5,W[i])+' / '+med(103,20,W[i])+' / '+med(102,18,W[i])+' cm',d,ver[i]||''))},
+{n:'VOCE STORE: pedidos al mes',note:'30 sobrevive (cuenta para el %), 50 deja margen',
+items:mes((i,d)=>[item('v'+i,M[i]+': 30 pedidos',d),item('w'+i,M[i]+': 50 o más',d,'Extra',true)]).flat()},
+{n:'Juntar S/ 10,000',items:ahorro.map((a,i)=>item('s'+i,'Tener S/ '+(acum+=a).toLocaleString('en-US'),fin(i),'Este mes: S/ '+a))},
+{n:'1 logro público',note:'Que el álbum (24 dic 2026) haya salido adelante',items:[item('lp','Logrado',fin(11))]}
+];
+const K='metas2027';let E={};try{E=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+const hoy=new Date();hoy.setHours(0,0,0,0);
+const row=x=>`<label><input type="checkbox" data-id="${x.id}" ${E[x.id]?'checked':''}><span>${x.t}<small class="${!E[x.id]&&!x.extra&&x.d<hoy?'late':''}">Límite: ${txt(x.d)}${x.s?'. '+x.s:''}</small></span></label>`;
+const pct=g=>{const a=g.items.filter(x=>!x.extra);return a.filter(x=>E[x.id]).length/a.length*100};
+function pintar(){
+const abiertos=[...document.querySelectorAll('details')].map(d=>d.open);
+metas.innerHTML=G.map(g=>g.items.length==1?`<div class="solo"><b>${g.n}</b><small>${g.note||''}</small>${row(g.items[0])}</div>`:`<details><summary>${g.n}<small>${g.note||''}</small></summary>${g.items.map(row).join('')}</details>`).join('');
+document.querySelectorAll('details').forEach((d,i)=>d.open=abiertos[i]);
+total.textContent=Math.round(G.reduce((s,g)=>s+pct(g),0)/G.length)+'%';
+bars.innerHTML=G.map(g=>`<div>${g.n}: <b>${Math.round(pct(g))}%</b><div class="bar"><i style="width:${pct(g)}%"></i></div></div>`).join('')}
+function guardar(){try{localStorage.setItem(K,JSON.stringify(E))}catch(e){alert('No se pudo guardar en este navegador')}}
+metas.onchange=e=>{E[e.target.dataset.id]=e.target.checked;guardar();pintar()};
+function tab(n){metas.hidden=n==1;prog.hidden=n==0;b0.className=n?'':'on';b1.className=n?'on':''}
+function exportar(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(E)],{type:'application/json'}));a.download='respaldo-metas2027.json';a.click()}
+async function importar(i){try{E=JSON.parse(await i.files[0].text());guardar();pintar()}catch(e){alert('Ese archivo no es un respaldo válido')}i.value=''}
+pintar();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
